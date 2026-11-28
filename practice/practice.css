@@ -1,0 +1,29 @@
+main.practice{max-width:1150px;margin:0 auto;padding:34px 20px 46px}
+.practice-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,285px);gap:14px}
+.practice-layout>.box{margin:0;min-width:0}
+.practice-progress{position:static;align-self:start}
+.practice-settings{display:grid;grid-template-columns:minmax(0,2fr) 1fr 1fr;gap:12px}
+.practice-settings label{display:grid;gap:5px;color:#405e50;font-weight:600;min-width:0}
+.practice-settings select{width:100%;min-width:0;border:1px solid #c4d4c8;background:white;color:#20342f;padding:8px;border-radius:6px}
+.question-meta{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:#53675e;margin-bottom:9px}
+.practice-question h2{font-size:clamp(18px,2vw,23px);line-height:1.6;margin-bottom:14px}
+.practice-question fieldset{border:0;padding:0;margin:0;min-width:0}
+.practice-option{display:flex;gap:9px;align-items:baseline;border:1px solid #d6e0d5;border-radius:6px;padding:8px 10px;margin-bottom:8px;cursor:pointer}
+.practice-option:has(input:checked){border-color:#6c9983;background:#eef5eb}
+.practice-option[data-result="correct"]{background:#e2efde;border-color:#71976b}
+.practice-option[data-result="wrong"]{background:#f9ece2;border-color:#c08871}
+.practice-option input{accent-color:#245b49}
+.practice-option span{overflow-wrap:anywhere}
+.practice-question button:disabled{opacity:.45;cursor:default}
+#feedback:empty{display:none}
+#feedback{margin:12px 0 4px;font-weight:650}
+#number-grid{margin:12px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:5px;max-height:260px;overflow:auto;padding:3px}
+#number-grid button{background:white;border:1px solid #c9d7ca;border-radius:4px;font-size:13px;min-height:32px;padding:0}
+#number-grid button[data-result="correct"]{background:#e0eedc}
+#number-grid button[data-result="wrong"]{background:#f6e4da}
+#number-grid button[aria-current="true"]{border:2px solid #245b49;font-weight:750}
+.practice-source{margin-top:18px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[hidden]{display:none!important}
+@media(max-width:700px){main.practice{padding:20px 13px 38px}.practice-layout{grid-template-columns:minmax(0,1fr)}.practice-settings{grid-template-columns:1fr 1fr}.practice-settings label:first-child{grid-column:1/-1}}
+

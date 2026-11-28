@@ -36,11 +36,12 @@ main:focus{outline:none}
 .portal-layout{display:block}
 .portal-layout aside{display:none}
 .portal-layout main{margin-inline:auto}
-.portal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.portal-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .portal-card{padding:24px;min-height:220px;gap:12px}
 .portal-card p{font-size:1rem}
 .portal-card progress{margin-top:auto}
 .portal-card .card-foot{margin-top:0}
+.portal-card:last-child .card-foot{margin-top:auto}
 .module-hero{color:#f6f7e9;background:#183f32;border-radius:12px;padding:clamp(17px,3vw,29px)}
 .module-hero h2{margin:5px 0 6px}
 .module-hero small{color:#cfdfd0}
@@ -65,5 +66,7 @@ main:focus{outline:none}
 .smallbtn[aria-pressed=true]{background:#deebd9;border-color:#85a881}
 .textbook-link{text-decoration:none;display:inline-block}
 #textbook-open[hidden],.textbook-choice[hidden]{display:none}
+@media(max-width:930px){.portal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.portal-grid{grid-template-columns:1fr}.portal-card{min-height:165px;padding:16px}.portal-layout{padding-top:16px}#subject-tabs a{padding:5px 8px}.mast-in{padding-inline:14px}}
+@media(max-width:460px){.mast:has(#subject-tabs) .mast-in{height:auto;min-height:57px;flex-wrap:wrap;gap:3px;padding-block:7px}}
 @media(max-width:370px){.brand{font-size:15px;gap:6px}.mark{width:28px;height:28px;font-size:27px}#subject-tabs{gap:0}#subject-tabs a{padding-inline:6px;font-size:12px}}

@@ -2,6 +2,7 @@
 
 const portalTitle = 'yanxun的期末复习';
 const subjectTabs = [['cet6','六级'],['probability','概率论'],['physics','大物']];
+const practiceEntry = {title:'章师爱刷题',href:'practice/index.html'};
 const subjectMenu = [
  ['','⌂','复习总览'],['plan','▤','复习策略'],['study','▦','复习内容'],
  ['bank','✎','题目讲解'],['traps','△','易错速查'],['progress','◔','学习进度'],['sources','▧','资料索引']
@@ -27,7 +28,7 @@ function headerTabs(active){
  const nav=document.querySelector('#subject-tabs');
  nav.innerHTML=subjectTabs.map(([id,title])=>
   '<a href="#'+id+'"'+(id===active?' aria-current="page"':'')+'>'+title+'</a>'
- ).join('');
+ ).join('')+link(practiceEntry.href,practiceEntry.title);
  document.querySelector('#layout').classList.toggle('portal-layout',active==='portal');
 }
 function portal(){
@@ -42,7 +43,8 @@ function portal(){
    '<a href="#'+id+'" class="card portal-card"><span class="kicker">'+esc(full)+'</span><h2>'+label+'</h2><p>'+esc(lead)+'</p>'+
    '<progress max="100" value="'+count.percent+'" aria-label="'+label+'学习进度"></progress>'+
    '<span class="card-foot"><span>'+count.done+' / '+count.total+' 项已完成</span><b>'+count.percent+'%</b></span></a>'
-  ).join('')+'</div>';
+ ).join('')+'<a class="card portal-card" href="'+practiceEntry.href+'"><h2>'+practiceEntry.title+'</h2>'+
+ '<p>3 门题库 · 1,408 道题。支持背题、顺序练习与随机练习。</p><span class="card-foot">进入刷题</span></a></div>';
 }
 function moduleRail(subject){
  const stats=moduleCounts(subject);
