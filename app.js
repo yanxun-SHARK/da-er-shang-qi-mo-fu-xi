@@ -10,13 +10,51 @@ const localFiles=new Map();
 try {saved=JSON.parse(localStorage.getItem(storageKey)||'{}')||{};} catch {storageOK=false;}
 const state={units:new Set((Array.isArray(saved.units)?saved.units:[]).filter(x=>lessonMap.has(x))),done:new Set((Array.isArray(saved.done)?saved.done:[]).filter(x=>qMap.has(x))),flags:new Set((Array.isArray(saved.flags)?saved.flags:[]).filter(x=>qMap.has(x)))};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const renderedMath=new Map();
+function mathSlot(tex,block){
+ return '<span class="'+(block?'math-display':'math-inline')+'" data-tex="'+esc(tex.trim())+'"></span>';
+}
+function rich(value){
+ const text=String(value), tokens=/\$\$([\s\S]+?)\$\$|\$([^$\n]+)\$([。，、；：？！）]?)/g;
+ let result='',end=0;
+ for(const m of text.matchAll(tokens)){
+  result+=esc(text.slice(end,m.index));
+  if(m[1]!==undefined)result+=mathSlot(m[1],true);
+  else if(m[3])result+='<span class="math-with-punctuation">'+mathSlot(m[2],false)+esc(m[3])+'</span>';
+  else result+=mathSlot(m[2],false);
+  end=m.index+m[0].length;
+ }
+ return result+esc(text.slice(end));
+}
+function typeset(scope){
+ for(const el of scope.querySelectorAll('[data-tex]')){
+  if(el.closest('details:not([open])'))continue;
+  const tex=el.dataset.tex,block=el.classList.contains('math-display');
+  const key=(block?'D':'I')+tex;
+  if(!renderedMath.has(key)){
+   renderedMath.set(key,katex.renderToString(tex,{displayMode:block,output:'htmlAndMathml',strict:'ignore',trust:false,throwOnError:true}));
+  }
+  el.innerHTML=renderedMath.get(key);
+  el.removeAttribute('data-tex');
+ }
+}
+function formulaList(l){
+ return '<div class="formula-list">'+l.formulas.map(([label,tex])=>
+  '<div class="formula-row"><div class="formula-label">'+esc(label)+'</div>'+mathSlot(tex,true)+'</div>'
+ ).join('')+'</div>';
+}
+function solution(steps,check){
+ return '<div class="solution"><ol>'+steps.map(step=>'<li>'+rich(step)+'</li>').join('')+
+  '</ol><div class="self-check"><b>验算</b><div>'+rich(check)+'</div></div></div>';
+}
+main.addEventListener('toggle',e=>{if(e.target.tagName==='DETAILS'&&e.target.open)typeset(e.target);},true);
 const link=(url,label,cls='')=>'<a class="'+cls+'" href="'+esc(url)+'">'+esc(label)+'</a>';
 const button=(label,type,id,on)=>'<button type="button" data-act="'+type+'" data-id="'+id+'" aria-pressed="'+on+'" class="'+(type==='flag'&&on?'flagged':'')+'">'+esc(label)+'</button>';
 const hd=(title,desc='')=>'<header class="head"><h1>'+esc(title)+'</h1>'+(desc?'<p>'+esc(desc)+'</p>':'')+'</header>';
 const h2=(title,url,label)=>'<div class="section-head"><h2>'+esc(title)+'</h2>'+(url?link(url,label):'')+'</div>';
-const block=(a,b)=>'<article class="box"><h3>'+esc(a)+'</h3><p>'+esc(b)+'</p></article>';
+const block=(a,b)=>'<article class="box"><h3>'+esc(a)+'</h3><p>'+rich(b)+'</p></article>';
 const dl=n=>link('笔记/'+encodeURIComponent(n)+'.md','下载 Markdown · '+n.replace(/^\d+-/,''),'download').replace('<a ','<a download ');
-const row=(url,a,b)=>'<a class="row" href="'+esc(url)+'"><span><b>'+esc(a)+'</b><small>'+esc(b)+'</small></span><span aria-hidden="true">↗</span></a>';
+const row=(url,a,b)=>'<a class="row" href="'+esc(url)+'"><span><b>'+esc(a)+'</b><small>'+rich(b)+'</small></span><span aria-hidden="true">↗</span></a>';
 const src=(k,p)=>link('#source/'+k+'/'+(String(p).match(/\d+/)||['1'])[0],(k.startsWith('s')?'§'+k.slice(1):files[k].name.replace('.pdf',''))+' · 第 '+p+' 页');
 const ids=Object.keys(chapters);
 function counts(ch){
@@ -47,13 +85,21 @@ function graph(){const cn=document.querySelector('#field-graph');if(!cn)return;
 }
 function plan(){return hd('复习策略','用一道闭卷题判断该先补概念，还是先练计算。')+block(...strategy[0])+h2('七天安排')+days.map(([d,t,tm,a,g,k])=>'<article class="day"><div class="date">'+esc(d)+'<small>'+esc(tm)+'</small></div><div><h3>'+link(k==='mock'||k==='traps'?'#'+k:'#unit/'+k,t)+'</h3><p>'+esc(a)+'</p><small>验收　'+esc(g)+'</small></div></article>').join('')+h2('时间紧时')+sprint.map(x=>block(...x)).join('')+h2('怎样取舍')+strategy.slice(1).map(x=>block(...x)).join('')+'<div class="meta">'+src('s14-7','32–34')+'　'+src('s10-1','31')+'</div>'+dl('01-复习策略');}
 const chapterChips=(prefix,cur)=>'<div class="chips">'+link('#'+prefix,'全部',!cur?'active':'')+ids.map(c=>link('#'+prefix+'/'+c,'第 '+c+' 章',c===cur?'active':'')).join('')+'</div>';
-function lesson(l){
- const id=l.id,completed=state.units.has(id);return '<article class="lesson" id="lesson-'+id+'"><div class="kicker">§'+id+'</div><h3>'+esc(l.title)+' <span class="tag '+(l.level==='重点'?'hot':'')+'">'+l.level+'</span></h3><p>'+esc(l.explain)+'</p><p class="formula">'+esc(l.formula)+'</p><p class="note"><b>易错点　</b>'+esc(l.trap)+'</p><p><b>掌握标准　</b>'+esc(l.goal)+'</p><p class="meta">'+src('s'+id,l.pages)+'</p><div class="qbuttons">'+button(completed?'✓ 已掌握':'标为已掌握','unit',id,completed)+link('#bank/'+id,'练本节题 →','question-jump')+'</div></article>';
+function lesson(l,standalone=false){
+ const id=l.id,completed=state.units.has(id),tag='<span class="tag '+(l.level==='重点'?'hot':'')+'">'+l.level+'</span>';
+ const title=standalone?'<div class="lesson-meta">§'+id+'　'+tag+'</div>':'<div class="kicker">§'+id+'</div><h3>'+esc(l.title)+' '+tag+'</h3>';
+ return '<article class="lesson" id="lesson-'+id+'">'+title+
+  '<p>'+rich(l.explain)+'</p>'+formulaList(l)+'<h4>解题思路</h4>'+
+  l.walk.map(t=>'<p>'+rich(t)+'</p>').join('')+
+  '<div class="self-check"><b>检验</b><div>'+rich(l.check)+'</div></div>'+
+  '<p class="note"><b>易错点　</b>'+rich(l.trap)+'</p><p><b>掌握标准　</b>'+rich(l.goal)+'</p>'+
+  '<p class="meta">'+src('s'+id,l.pages)+'</p><div class="qbuttons">'+
+  button(completed?'✓ 已掌握':'标为已掌握','unit',id,completed)+link('#bank/'+id,'练本节题 →','question-jump')+'</div></article>';
 }
 function study(c){if(!chapters[c])return hd('复习内容','每节列出方法、公式、易错点和闭卷验收标准。')+chapterCards()+h2('按重点进入')+lessons.filter(l=>l.level==='重点').map(l=>row('#unit/'+l.id,'§'+l.id+'　'+l.title,l.goal)).join('');
  return hd('第 '+c+' 章 · '+chapters[c][0],chapters[c][1])+chapterChips('study',c)+lessons.filter(l=>l.chapter===+c).map(lesson).join('')+dl(c+'-'+chapters[c][0]);}
-function unit(id){const l=lessonMap.get(id);if(!l)return study();const near=lessons[lessons.indexOf(l)+1];return link('#study/'+l.chapter,'← 第 '+l.chapter+' 章','back')+hd(l.title)+lesson(l)+(near?row('#unit/'+near.id,'下一节 · '+near.title,'§'+near.id):'')+dl(l.chapter+'-'+chapters[l.chapter][0]);}
-function problem(q,open=false){const done=state.done.has(q.id),flag=state.flags.has(q.id);return '<article class="problem" id="problem-'+q.id+'"><div class="meta">'+esc(q.kind)+'　'+src('s'+q.section,q.pages)+'</div><h3>'+link('#q/'+q.id,q.title)+'</h3><p class="stem">'+esc(q.stem)+'</p><details'+(open?' open':'')+'><summary>查看分步解析</summary><div class="solution"><ol>'+q.steps.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol><p class="note"><b>易踩坑　</b>'+esc(q.trap)+'</p></div></details><div class="qbuttons">'+button(done?'✓ 已独立做对':'标为独立做对','done',q.id,done)+button(flag?'已加入待重做':'加入待重做','flag',q.id,flag)+link('#unit/'+q.section,'对应知识点','question-jump')+'</div></article>';}
+function unit(id){const l=lessonMap.get(id);if(!l)return study();const near=lessons[lessons.indexOf(l)+1];return link('#study/'+l.chapter,'← 第 '+l.chapter+' 章','back')+hd(l.title)+lesson(l,true)+(near?row('#unit/'+near.id,'下一节 · '+near.title,'§'+near.id):'')+dl(l.chapter+'-'+chapters[l.chapter][0]);}
+function problem(q,open=false){const done=state.done.has(q.id),flag=state.flags.has(q.id);return '<article class="problem" id="problem-'+q.id+'"><div class="meta">'+esc(q.kind)+'　'+src('s'+q.section,q.pages)+'</div><h3>'+link('#q/'+q.id,q.title)+'</h3><p class="stem">'+rich(q.stem)+'</p><details'+(open?' open':'')+'><summary>查看分步解析</summary>'+solution(q.steps,q.check)+'<p class="note"><b>易踩坑　</b>'+rich(q.trap)+'</p></details><div class="qbuttons">'+button(done?'✓ 已独立做对':'标为独立做对','done',q.id,done)+button(flag?'已加入待重做':'加入待重做','flag',q.id,flag)+link('#unit/'+q.section,'对应知识点','question-jump')+'</div></article>';}
 function bank(route){
  const c=String(route||'').split('-')[0],specific=route&&route.includes('-')&&lessonMap.has(route);
  return hd('题目讲解','先在纸上画图列式，再展开解析核对第一处不同。')+chapterChips('bank',c)+(specific?'<p class="quiet">当前小节　§'+esc(route)+' '+esc(lessonMap.get(route).title)+'</p>':'')+
@@ -62,10 +108,13 @@ function bank(route){
 function results(route){
  const list=document.querySelector('#matches');if(!list)return;
  const c=String(route||'').split('-')[0],specific=route&&route.includes('-'),term=filterText.toLowerCase().trim();
- const matches=questions.filter(q=>(!c||String(q.chapter)===c)&&(!specific||q.section===route)&&(bankStatus==='all'||(bankStatus==='flags'?state.flags.has(q.id):bankStatus==='done'?state.done.has(q.id):!state.done.has(q.id)))&&(!term||[q.title,q.stem,q.trap,...q.steps,lessonMap.get(q.section).title].join(' ').toLowerCase().includes(term)));
- list.innerHTML='<p class="summaryline" role="status">'+matches.length+' 道题</p>'+(matches.map(q=>problem(q)).join('')||'<p class="empty">当前条件下没有题目。可以更换关键词或学习状态。</p>');}
-function trapPage(c){const ls=lessons.filter(l=>!chapters[c]||l.chapter===Number(c));return hd('易错速查','考前逐项问自己：我用的公式需要什么条件？')+chapterChips('traps',c)+ls.map(l=>'<article class="box"><h3>'+link('#unit/'+l.id,'§'+l.id+' '+l.title)+'</h3><p class="note">'+esc(l.trap)+'</p><details><summary>核对公式与条件</summary><p class="formula">'+esc(l.formula)+'</p></details><p>'+link('#bank/'+l.id,'用题目验证 →','question-jump')+'</p></article>').join('')+'<div class="links">'+dl('03-易错点')+dl('02-公式速查')+'</div>';}
-function exam(){return hd('45 分钟限时自测','原创混合训练 · 6 道题 · 40 分。先闭卷做完，再展开答案评分。')+mock.map(([s,t,stem,a,r,k],i)=>'<article class="problem"><div class="meta">第 '+(i+1)+' 题　'+esc(s)+'</div><h3>'+esc(t)+'</h3><p class="stem">'+esc(stem)+'</p><details><summary>答案与得分点</summary><p class="formula">'+esc(a)+'</p><p>'+esc(r)+'</p>'+link('#unit/'+k,'回看知识点')+'</details></article>').join('')+dl('04-限时自测');}
+ const matches=questions.filter(q=>(!c||String(q.chapter)===c)&&(!specific||q.section===route)&&(bankStatus==='all'||(bankStatus==='flags'?state.flags.has(q.id):bankStatus==='done'?state.done.has(q.id):!state.done.has(q.id)))&&(!term||[q.title,q.stem,q.trap,...q.steps,q.check,lessonMap.get(q.section).title].join(' ').toLowerCase().includes(term)));
+ list.innerHTML='<p class="summaryline" role="status">'+matches.length+' 道题</p>'+(matches.map(q=>problem(q)).join('')||'<p class="empty">当前条件下没有题目。可以更换关键词或学习状态。</p>');typeset(list);}
+function trapPage(c){const ls=lessons.filter(l=>!chapters[c]||l.chapter===Number(c));return hd('易错速查','考前逐项问自己：我用的公式需要什么条件？')+chapterChips('traps',c)+ls.map(l=>'<article class="box"><h3>'+link('#unit/'+l.id,'§'+l.id+' '+l.title)+'</h3><p class="note">'+rich(l.trap)+'</p><details><summary>核对公式与条件</summary>'+formulaList(l)+'</details><p>'+link('#bank/'+l.id,'用题目验证 →','question-jump')+'</p></article>').join('')+'<div class="links">'+dl('03-易错点')+dl('02-公式速查')+'</div>';}
+function exam(){
+ return hd('45 分钟限时自测','原创混合训练 · 6 道题 · 40 分。先闭卷做完，再展开答案评分。')+
+ mock.map(([s,t,stem,steps,r,k,check],i)=>'<article class="problem"><div class="meta">第 '+(i+1)+' 题　'+esc(s)+'</div><h3>'+esc(t)+'</h3><p class="stem">'+rich(stem)+'</p><details><summary>答案与得分点</summary>'+solution(steps,check)+'<p><b>自评分　</b>'+esc(r)+'</p>'+link('#unit/'+k,'回看知识点')+'</details></article>').join('')+dl('04-限时自测');
+}
 function exportProgress(){const lines=['# yanxun的大物复习 · 学习进度','',new Date().toLocaleDateString('zh-CN')+' · 总进度 '+counts().pc+'%',''];for(const c of ids){lines.push('## 第 '+c+' 章 · '+chapters[c][0],'');for(const l of lessons.filter(x=>x.chapter===+c))lines.push('- ['+(state.units.has(l.id)?'x':' ')+'] 掌握 §'+l.id+' '+l.title);for(const q of questions.filter(x=>x.chapter===+c))lines.push('- ['+(state.done.has(q.id)?'x':' ')+'] 独立做对 '+q.title+(state.flags.has(q.id)?'（待重做）':''));lines.push('');}const url=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/markdown;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='大物复习-我的进度.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
 function progress(){const st=counts();const flags=questions.filter(q=>state.flags.has(q.id));return hd('学习进度',storageOK?'进度保存在当前浏览器。只在能闭卷完成时勾选。':'浏览器未允许保存，当前进度仅在本次会话有效。')+'<button class="smallbtn" data-export>导出当前进度为 Markdown</button>'+
  '<div class="box"><h2>总进度 '+st.pc+'%</h2><progress max="100" value="'+st.pc+'"></progress><p>已掌握 '+st.lu+' / '+st.n+' 节 · 已独立做对 '+st.qd+' / '+st.m+' 题</p><small>每节和每道题各计一项。加入待重做会撤销该题的做对标记。</small></div>'+
@@ -81,7 +130,7 @@ function route(){const [v='home',k,p]=location.hash.slice(1).split('/');return {
 function render(){const {v,k,p}=route();let view,active=v;
  switch(v){case 'plan':view=plan();break;case 'study':view=study(k);break;case 'unit':active='study';view=unit(k);break;case 'bank':view=bank(k);break;case 'q':active='bank';view=qMap.has(k)?link('#bank/'+qMap.get(k).chapter,'← 本章题目','back')+hd('课件题讲解')+problem(qMap.get(k)):bank();break;case 'traps':view=trapPage(k);break;case 'progress':view=progress();break;case 'mock':view=exam();break;case 'sources':view=sources();break;case 'source':active='sources';view=sourcePage(k,p);break;default:active='home';view=home();}
  document.querySelector('#nav').innerHTML=modules.map(([id,s,t])=>'<a href="#'+id+'"'+(active===id?' aria-current="page"':'')+'><span class="nav-symbol" aria-hidden="true">'+s+'</span>'+t+'</a>').join('');
- main.innerHTML=view;updateRail();if(v==='bank'){document.querySelector('#bank-status').value=bankStatus;results(k);}graph();document.title=(active==='home'?'':modules.find(m=>m[0]===active)[2]+' · ')+'yanxun的大物复习';
+ main.innerHTML=view;updateRail();if(v==='bank'){document.querySelector('#bank-status').value=bankStatus;results(k);}typeset(main);graph();document.title=(active==='home'?'':modules.find(m=>m[0]===active)[2]+' · ')+'yanxun的大物复习';
 }
 function sourceLink(k,n){const f=files[k];const found=localFiles.get(f.name);let u;if(found){u=URL.createObjectURL(found);}else if(location.protocol==='file:'){u='../'+encodeURIComponent('大雾下')+'/'+encodeURIComponent(f.name);}else{return null;}
  const a=document.createElement('a');a.href=u+(f.type==='PDF'?'#page='+n:'');a.target='_blank';a.rel='noopener';if(found&&f.type==='PPT'){a.download=f.name;}a.textContent=f.type==='PDF'?'查看 PDF 第 '+n+' 页':'打开课件，定位第 '+n+' 页';a.className='button file-open';if(found)setTimeout(()=>URL.revokeObjectURL(u),600000);return a;}
@@ -92,7 +141,7 @@ main.addEventListener('change',e=>{if(e.target.id==='bank-status'){bankStatus=e.
 main.addEventListener('click',e=>{if(e.target.closest('[data-export]')){exportProgress();return;}const source=e.target.closest('[data-source]');if(source){showSource(source.dataset.source,+source.dataset.page);return;}const b=e.target.closest('[data-act]');if(!b)return;
  const {act,id}=b.dataset,set=state[{unit:'units',flag:'flags',done:'done'}[act]],on=!set.has(id);if(on)set.add(id);else set.delete(id);
  if(act==='flag'&&on)state.done.delete(id);if(act==='done'&&on)state.flags.delete(id);save();updateRail();
- const par=b.closest('.problem');if(par){const wasOpen=par.querySelector('details').open;const r=route();if((r.v==='progress'&&!state.flags.has(id))||(r.v==='bank'&&bankStatus!=='all')){render();return;}par.outerHTML=problem(qMap.get(id),wasOpen);document.querySelector('#problem-'+CSS.escape(id)+' [data-act="'+act+'"]')?.focus({preventScroll:true});}else if(act==='unit'){b.textContent=on?'✓ 已掌握':'标为已掌握';b.setAttribute('aria-pressed',String(on));}
+ const par=b.closest('.problem');if(par){const wasOpen=par.querySelector('details').open;const r=route();if((r.v==='progress'&&!state.flags.has(id))||(r.v==='bank'&&bankStatus!=='all')){render();return;}par.outerHTML=problem(qMap.get(id),wasOpen);typeset(document.getElementById('problem-'+id));document.querySelector('#problem-'+CSS.escape(id)+' [data-act="'+act+'"]')?.focus({preventScroll:true});}else if(act==='unit'){b.textContent=on?'✓ 已掌握':'标为已掌握';b.setAttribute('aria-pressed',String(on));}
 });
 window.addEventListener('hashchange',()=>{filterText='';bankStatus='all';render();window.scrollTo(0,0);main.focus({preventScroll:true});});window.addEventListener('resize',graph);render();
 
