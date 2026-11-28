@@ -30,3 +30,40 @@ main:focus{outline:none}
 @media(min-width:930px){.formula-list{grid-template-columns:1fr 1fr;background:#d8e2d5;gap:1px}.formula-row+.formula-row{border:0}.formula-row:last-child:nth-child(odd){grid-column:1/-1}}
 @media(max-width:760px){.solution ol{padding-left:1.4em}.formula-row{padding:.55rem .7rem}.math-display .katex-display>.katex{font-size:1.09em}.self-check{gap:.5rem}}
 @media(max-width:360px){.math-with-punctuation{white-space:normal}}
+
+#subject-tabs{display:flex;gap:4px;margin:0;padding:0;overflow:visible}
+#subject-tabs a{white-space:nowrap}
+.portal-layout{display:block}
+.portal-layout aside{display:none}
+.portal-layout main{margin-inline:auto}
+.portal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.portal-card{padding:24px;min-height:220px;gap:12px}
+.portal-card p{font-size:1rem}
+.portal-card progress{margin-top:auto}
+.portal-card .card-foot{margin-top:0}
+.module-hero{color:#f6f7e9;background:#183f32;border-radius:12px;padding:clamp(17px,3vw,29px)}
+.module-hero h2{margin:5px 0 6px}
+.module-hero small{color:#cfdfd0}
+.module-hero p{color:#e0eddd;margin-bottom:12px}
+.module-hero .button{background:#e7eeba;color:#233d2e;border-color:transparent}
+.module-card{min-height:90px}
+.reading{min-width:0;overflow-wrap:anywhere}
+.reading h2,.reading h3,.reading h4{margin:1.15em 0 .45em}
+.reading h4{font-size:1rem}
+.reading :is(ul,ol){padding-inline-start:1.55em}
+.reading li{margin:.36em 0}
+.reading p+p{margin-top:.85em}
+.reading table{width:100%;border-collapse:collapse;font-size:.94rem}
+.reading .table-scroll{overflow-x:auto;margin:.85em 0}
+.reading pre{max-width:100%;overflow-x:auto;padding:.8em .9em;border-radius:6px;background:#f1f6ed;white-space:pre-wrap;overflow-wrap:anywhere}
+.reading th,.reading td{border:1px solid #dce4d9;padding:.5em .65em;text-align:left;vertical-align:top}
+.reading th{background:#f0f4ed}
+.reading :is(.math-inline,.math-display){overflow-wrap:normal}
+.reading .reference-fold{border:1px solid #cfdcd0;border-radius:7px;padding:.7em .9em;margin:.9em 0}
+.reading .reference-fold[open] summary{margin-bottom:.55em}
+.reading .self-check p{margin:0}
+.smallbtn[aria-pressed=true]{background:#deebd9;border-color:#85a881}
+.textbook-link{text-decoration:none;display:inline-block}
+#textbook-open[hidden],.textbook-choice[hidden]{display:none}
+@media(max-width:760px){.portal-grid{grid-template-columns:1fr}.portal-card{min-height:165px;padding:16px}.portal-layout{padding-top:16px}#subject-tabs a{padding:5px 8px}.mast-in{padding-inline:14px}}
+@media(max-width:370px){.brand{font-size:15px;gap:6px}.mark{width:28px;height:28px;font-size:27px}#subject-tabs{gap:0}#subject-tabs a{padding-inline:6px;font-size:12px}}

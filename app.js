@@ -126,11 +126,21 @@ function sources(){return hd('资料索引','按课件的实际节号和文件�
  '<div class="box"><h3>原件在「大雾下」文件夹</h3><p>桌面版可直接打开相邻文件夹中的原件。在线版首次打开原件时，选择本机资料文件夹；文件只在本页读取。</p></div>'+
  h2('27 份课件')+lessons.map(l=>row('#source/s'+l.id+'/'+l.pages.match(/\d+/)[0],files['s'+l.id].name,'全 '+files['s'+l.id].pages+' 页 · 重点阅读第 '+l.pages+' 页')).join('')+
  h2('课后答案与专题')+Object.entries(drills).map(([c,blocks])=>'<article class="box"><h3>'+esc(files['p'+c].name)+'</h3>'+blocks.map(([p,t])=>row('#source/p'+c+'/'+p.match(/\d+/)[0],t,'第 '+p+' 页')).join('')+'</article>').join('')+'<div class="box"><h3>接地导体表面电荷分布问题解析</h3>'+[['1–2','外电荷旁的金属球'],['3–4','平行板'],['4–6','同心球与球壳']].map(([p,t])=>row('#source/pground/'+p[0],t,'第 '+p+' 页')).join('')+'</div>'+dl('05-资料索引');}
-function route(){const [v='home',k,p]=location.hash.slice(1).split('/');return {v:v||'home',k,p};}
-function render(){const {v,k,p}=route();let view,active=v;
+function route(){
+ const [section,view,item,extra]=location.hash.slice(1).split('/');
+ if(!section||section==='home'||section==='main')return {scope:'portal'};
+ if(Object.hasOwn(SUBJECTS,section))return {scope:section,v:view,k:item};
+ if(section==='physics')return {scope:'physics',v:view||'home',k:item,p:extra};
+ return {scope:'physics',v:section,k:view,p:item};
+}
+function render(){const {scope,v,k,p}=route();let view,active=v;
+ headerTabs(scope);
+ if(scope==='portal'){main.innerHTML=portal();document.title=portalTitle;return;}
+ if(scope!=='physics'){renderModule(SUBJECTS[scope],v,k);return;}
  switch(v){case 'plan':view=plan();break;case 'study':view=study(k);break;case 'unit':active='study';view=unit(k);break;case 'bank':view=bank(k);break;case 'q':active='bank';view=qMap.has(k)?link('#bank/'+qMap.get(k).chapter,'← 本章题目','back')+hd('课件题讲解')+problem(qMap.get(k)):bank();break;case 'traps':view=trapPage(k);break;case 'progress':view=progress();break;case 'mock':view=exam();break;case 'sources':view=sources();break;case 'source':active='sources';view=sourcePage(k,p);break;default:active='home';view=home();}
  document.querySelector('#nav').innerHTML=modules.map(([id,s,t])=>'<a href="#'+id+'"'+(active===id?' aria-current="page"':'')+'><span class="nav-symbol" aria-hidden="true">'+s+'</span>'+t+'</a>').join('');
- main.innerHTML=view;updateRail();if(v==='bank'){document.querySelector('#bank-status').value=bankStatus;results(k);}typeset(main);graph();document.title=(active==='home'?'':modules.find(m=>m[0]===active)[2]+' · ')+'yanxun的大物复习';
+ document.querySelector('#nav a[href="#home"]').setAttribute('href','#physics');
+ main.innerHTML=view;updateRail();if(v==='bank'){document.querySelector('#bank-status').value=bankStatus;results(k);}typeset(main);graph();document.title=(active==='home'?'':modules.find(m=>m[0]===active)[2]+' · ')+'大物 · '+portalTitle;
 }
 function sourceLink(k,n){const f=files[k];const found=localFiles.get(f.name);let u;if(found){u=URL.createObjectURL(found);}else if(location.protocol==='file:'){u='../'+encodeURIComponent('大雾下')+'/'+encodeURIComponent(f.name);}else{return null;}
  const a=document.createElement('a');a.href=u+(f.type==='PDF'?'#page='+n:'');a.target='_blank';a.rel='noopener';if(found&&f.type==='PPT'){a.download=f.name;}a.textContent=f.type==='PDF'?'查看 PDF 第 '+n+' 页':'打开课件，定位第 '+n+' 页';a.className='button file-open';if(found)setTimeout(()=>URL.revokeObjectURL(u),600000);return a;}
@@ -138,10 +148,11 @@ function showSource(k,n){currentSource=[k,n];const el=document.querySelector('#s
 document.querySelector('#pick-files').addEventListener('change',e=>{const names=new Set(Object.values(files).map(f=>f.name));localFiles.clear();for(const f of e.target.files)if(names.has(f.name))localFiles.set(f.name,f);if(currentSource){showSource(...currentSource);document.querySelector('#file-status').textContent='已匹配 '+localFiles.size+' / 32 份资料。'+(!localFiles.has(files[currentSource[0]].name)?'所选文件夹缺少本题原件。':'');}e.target.value='';});
 main.addEventListener('input',e=>{if(e.target.id==='search'){filterText=e.target.value;results(route().k);}});
 main.addEventListener('change',e=>{if(e.target.id==='bank-status'){bankStatus=e.target.value;results(route().k);}});
-main.addEventListener('click',e=>{if(e.target.closest('[data-export]')){exportProgress();return;}const source=e.target.closest('[data-source]');if(source){showSource(source.dataset.source,+source.dataset.page);return;}const b=e.target.closest('[data-act]');if(!b)return;
+main.addEventListener('click',e=>{const {scope,v}=route();if(Object.hasOwn(SUBJECTS,scope)){onModuleClick(e,SUBJECTS[scope],v);return;}if(e.target.closest('[data-export]')){exportProgress();return;}const source=e.target.closest('[data-source]');if(source){showSource(source.dataset.source,+source.dataset.page);return;}const b=e.target.closest('[data-act]');if(!b)return;
  const {act,id}=b.dataset,set=state[{unit:'units',flag:'flags',done:'done'}[act]],on=!set.has(id);if(on)set.add(id);else set.delete(id);
  if(act==='flag'&&on)state.done.delete(id);if(act==='done'&&on)state.flags.delete(id);save();updateRail();
  const par=b.closest('.problem');if(par){const wasOpen=par.querySelector('details').open;const r=route();if((r.v==='progress'&&!state.flags.has(id))||(r.v==='bank'&&bankStatus!=='all')){render();return;}par.outerHTML=problem(qMap.get(id),wasOpen);typeset(document.getElementById('problem-'+id));document.querySelector('#problem-'+CSS.escape(id)+' [data-act="'+act+'"]')?.focus({preventScroll:true});}else if(act==='unit'){b.textContent=on?'✓ 已掌握':'标为已掌握';b.setAttribute('aria-pressed',String(on));}
 });
+document.querySelector('.skip').addEventListener('click',event=>{event.preventDefault();main.focus();main.scrollIntoView();});
 window.addEventListener('hashchange',()=>{filterText='';bankStatus='all';render();window.scrollTo(0,0);main.focus({preventScroll:true});});window.addEventListener('resize',graph);render();
 
