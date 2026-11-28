@@ -4,7 +4,7 @@ const courses = PRACTICE_BANK.courses;
 const storageKey = 'yanxun-practice-' + PRACTICE_BANK.revision;
 const ui = Object.fromEntries([
  'course','chapter','mode','position','kind','question','answer','options','feedback',
- 'submit','previous','next','stats','bar','number-grid','storage-label'
+ 'submit','previous','next','answered','right-count','wrong-count','completion','bar','number-grid','storage-label'
 ].map(id => [id, document.getElementById(id)]));
 
 let progress = {};
@@ -17,7 +17,8 @@ try {
 
 let index = 0;
 let submitted = false;
-const memo = () => ui.mode.value === 'memo';
+const mode = () => ui.mode.querySelector('input:checked').value;
+const memo = () => mode() === 'memo';
 const course = () => courses[Number(ui.course.value)];
 const chapter = () => course().chapters[Number(ui.chapter.value)];
 const progressKey = () => ui.course.value + '/' + ui.chapter.value;
@@ -33,7 +34,7 @@ function optionList(select, items, title) {
 function move(i) {
  index = i;
  render();
- ui.question.focus({preventScroll:true});
+ ui.question.focus();
 }
 
 function randomUnanswered(exclude = index) {
@@ -47,7 +48,10 @@ function drawProgress() {
  const done = chapterProgress();
  const recorded = rows().map((_, i) => done[i]).filter(result => result === 'correct' || result === 'wrong');
  const right = recorded.filter(result => result === 'correct').length;
- ui.stats.textContent = '已答 ' + recorded.length + ' / ' + rows().length + ' · 答对 ' + right + ' · 答错 ' + (recorded.length - right);
+ ui.answered.textContent = recorded.length + ' / ' + rows().length;
+ ui['right-count'].textContent = right;
+ ui['wrong-count'].textContent = recorded.length - right;
+ ui.completion.textContent = Math.round(100 * recorded.length / rows().length) + '%';
  ui.bar.max = rows().length;
  ui.bar.value = recorded.length;
  const grid = ui['number-grid'];
@@ -65,6 +69,15 @@ function drawProgress() {
  grid.replaceChildren(...buttons);
 }
 
+function showFeedback(status, message = '') {
+ ui.feedback.dataset.status = status;
+ ui.feedback.textContent = message;
+}
+
+function answerLabel(answer) {
+ return '参考答案：' + answer.split('').join('、');
+}
+
 function render() {
  const [content, answer] = current();
  const [stem, ...parts] = content.split(/\s+([A-H])[.．、]\s*/);
@@ -77,30 +90,40 @@ function render() {
   const letter = parts[i];
   const label = document.createElement('label');
   const input = document.createElement('input');
+  const key = document.createElement('span');
   const text = document.createElement('span');
+  const result = document.createElement('span');
   label.className = 'practice-option';
+  input.className = 'sr-only';
   input.type = answer.length > 1 ? 'checkbox' : 'radio';
   input.name = 'choice';
   input.value = letter;
   input.disabled = memo();
-  if (memo() && answer.includes(letter)) label.dataset.result = 'correct';
-  text.textContent = letter + '. ' + parts[i+1].trim();
-  label.append(input, text);
+  key.className = 'option-key';
+  key.textContent = letter;
+  text.className = 'option-text';
+  text.textContent = parts[i+1].trim();
+  result.className = 'option-result';
+  if (memo() && answer.includes(letter)) {
+   label.dataset.result = 'correct';
+   result.textContent = '正确答案';
+  }
+  label.append(input, key, text, result);
   options.push(label);
  }
  ui.options.replaceChildren(...options);
- ui.feedback.textContent = memo() ? '参考答案：' + correct().split('').join('、') : '';
+ showFeedback('info', memo() ? answerLabel(correct()) : '');
  ui.submit.disabled = false;
  ui.submit.hidden = memo();
  ui.previous.disabled = index === 0;
- ui.next.disabled = ui.mode.value !== 'random' && index >= rows().length - 1;
- ui.next.textContent = ui.mode.value === 'random' ? '随机下一题' : '下一题';
+ ui.next.disabled = mode() !== 'random' && index >= rows().length - 1;
+ ui.next.textContent = mode() === 'random' ? '随机下一题' : '下一题';
  drawProgress();
 }
 
 function resetChapter() {
  index = 0;
- if (ui.mode.value === 'random') {
+ if (mode() === 'random') {
   const next = randomUnanswered(-1);
   if (next >= 0) index = next;
  }
@@ -117,13 +140,13 @@ ui.chapter.addEventListener('change', resetChapter);
 ui.mode.addEventListener('change', resetChapter);
 ui.previous.addEventListener('click', () => move(index - 1));
 ui.next.addEventListener('click', () => {
- if (ui.mode.value !== 'random') {
+ if (mode() !== 'random') {
   move(index + 1);
   return;
  }
  const next = randomUnanswered();
  if (next >= 0 && next !== index) move(next);
- else ui.feedback.textContent = next < 0 ? '本章已全部作答，可通过答题卡回看。' : '这是本章最后一道未答题。';
+ else showFeedback('info', next < 0 ? '本章已全部作答，可通过答题卡回看。' : '这是本章最后一道未答题。');
 });
 ui['number-grid'].addEventListener('click', event => {
  const button = event.target.closest('button[data-index]');
@@ -134,7 +157,7 @@ ui.answer.addEventListener('submit', event => {
  if (memo() || submitted) return;
  const selected = [...ui.options.querySelectorAll('input:checked')].map(input => input.value).sort().join('');
  if (!selected) {
-  ui.feedback.textContent = '请先选择答案。';
+  showFeedback('info', '请先选择答案。');
   return;
  }
  submitted = true;
@@ -148,10 +171,17 @@ ui.answer.addEventListener('submit', event => {
  }
  for (const input of ui.options.querySelectorAll('input')) {
   input.disabled = true;
-  if (answer.includes(input.value)) input.closest('label').dataset.result = 'correct';
-  else if (input.checked) input.closest('label').dataset.result = 'wrong';
+  const label = input.closest('label');
+  const badge = label.querySelector('.option-result');
+  if (answer.includes(input.value)) {
+   label.dataset.result = 'correct';
+   badge.textContent = '正确答案';
+  } else if (input.checked) {
+   label.dataset.result = 'wrong';
+   badge.textContent = '你的错选';
+  }
  }
- ui.feedback.textContent = (result === 'correct' ? '答对了。' : '答案有误。') + '参考答案：' + answer.split('').join('、');
+ showFeedback(result, (result === 'correct' ? '答对了。' : '答案有误。') + answerLabel(answer));
  ui.submit.disabled = true;
  drawProgress();
 });

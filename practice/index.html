@@ -3,54 +3,72 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f7f2">
+  <meta name="theme-color" content="#173e32">
   <title>章师爱刷题 · yanxun的期末复习</title>
   <link rel="stylesheet" href="../style.css?v=4">
-  <link rel="stylesheet" href="practice.css">
+  <link rel="stylesheet" href="practice.css?v=2">
 </head>
 <body>
-  <header class="mast"><div class="mast-in">
-    <a class="brand" href="../index.html">yanxun的期末复习</a>
-    <a href="../index.html">返回复习首页</a>
+  <header class="mast practice-mast"><div class="mast-in">
+    <a class="brand" href="../index.html"><span class="mark" aria-hidden="true">∿</span>yanxun的期末复习</a>
+    <a class="return-link" href="../index.html">返回复习首页</a>
   </div></header>
   <main class="practice">
-    <header class="head"><h1>章师爱刷题</h1></header>
+    <header class="practice-hero">
+      <h1>章师爱刷题</h1>
+      <p>3 门课程 · 34 章 · 1,408 道题</p>
+    </header>
     <section class="box practice-settings" aria-label="练习设置">
       <label for="course">题库<select id="course"></select></label>
       <label for="chapter">章节<select id="chapter"></select></label>
-      <label for="mode">模式<select id="mode">
-        <option value="ordered">顺序练习</option>
-        <option value="random">随机练习</option>
-        <option value="memo">背题模式</option>
-      </select></label>
+      <fieldset id="mode">
+        <legend>练习模式</legend>
+        <div class="mode-options">
+          <label><input class="sr-only" type="radio" name="mode" value="ordered" checked><span>顺序练习</span></label>
+          <label><input class="sr-only" type="radio" name="mode" value="random"><span>随机练习</span></label>
+          <label><input class="sr-only" type="radio" name="mode" value="memo"><span>背题模式</span></label>
+        </div>
+      </fieldset>
     </section>
     <div class="practice-layout">
       <article class="box practice-question">
-        <div class="question-meta"><span id="position"></span><span id="kind"></span></div>
+        <div class="question-meta">
+          <span id="position"></span><span id="kind"></span>
+          <a class="jump-to-grid" href="#progress-panel">答题卡</a>
+        </div>
         <h2 id="question" tabindex="-1"></h2>
         <form id="answer">
           <fieldset><legend class="sr-only">请选择答案</legend><div id="options"></div></fieldset>
           <p id="feedback" aria-live="polite"></p>
           <div class="actions" id="controls">
             <button class="button" type="submit" id="submit">提交答案</button>
-            <button class="smallbtn" type="button" id="previous">上一题</button>
-            <button class="smallbtn" type="button" id="next">下一题</button>
+            <div class="question-nav">
+              <button class="button secondary" type="button" id="previous">上一题</button>
+              <button class="button secondary" type="button" id="next">下一题</button>
+            </div>
           </div>
         </form>
       </article>
-      <aside class="box practice-progress" aria-label="本章答题卡">
-        <h2>本章进度</h2>
-        <p id="stats" aria-live="polite"></p>
+      <aside id="progress-panel" class="box practice-progress" aria-labelledby="progress-heading">
+        <div class="progress-title"><h2 id="progress-heading">本章答题卡</h2><span id="completion"></span></div>
         <progress id="bar" max="1" value="0" aria-label="本章已答题数"></progress>
+        <dl id="stats" aria-live="polite">
+          <div><dt>已答</dt><dd id="answered"></dd></div>
+          <div class="right-count"><dt>答对</dt><dd id="right-count"></dd></div>
+          <div class="wrong-count"><dt>答错</dt><dd id="wrong-count"></dd></div>
+        </dl>
+        <div class="grid-legend" aria-hidden="true">
+          <span>○ 未答</span><span class="right-count">✓ 答对</span><span class="wrong-count">× 答错</span>
+        </div>
         <div id="number-grid" aria-label="跳转题号"></div>
         <small id="storage-label">记录保存在当前浏览器。</small>
       </aside>
     </div>
     <footer class="meta practice-source">
-      题库来自 <a href="https://github.com/Octopustank/DoPractice/tree/41c056815a5d1a05fae32c83fcbfd3e995ad8407">Octopustank / DoPractice</a> · <a href="LICENSE.txt">GPL-3.0</a>
+      题库来源 <a href="https://github.com/Octopustank/DoPractice/tree/41c056815a5d1a05fae32c83fcbfd3e995ad8407">Octopustank / DoPractice</a> · <a href="https://github.com/yanxun-SHARK/da-er-shang-qi-mo-fu-xi/blob/main/practice/README.md">使用说明</a> · <a href="LICENSE.txt">GPL-3.0</a>
     </footer>
   </main>
   <script src="questions.js"></script>
-  <script src="practice.js"></script>
+  <script src="practice.js?v=2"></script>
 </body>
 </html>
